@@ -8,14 +8,20 @@
     ],
     "AllowedRoots": [
       ".github",
-      "Assets",
+      ".pi",
       "Build",
-      "Libraries",
+      "docs",
       "Modules",
       "References",
-      "SkinObjects",
       "Tools",
       "Website"
+    ],
+    "AllowedFiles": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "README.md",
+      "Upendo.DNN.SimpleAuth.sln",
+      "Directory.Packages.props"
     ],
     "ExcludedGlobs": [
       ".git/**",
@@ -42,7 +48,8 @@
           "Upendo.DNN.SimpleAuth.sln",
           "/restore",
           "/m",
-          "/p:Configuration=Release"
+          "/p:Configuration=Release",
+          "/p:WebsitePath=..\\..\\.mcp-build\\Website"
         ]
       },
       {
@@ -54,7 +61,8 @@
           "Modules/UpendoDnnSimpleAuthProvider/UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.csproj",
           "/restore",
           "/m",
-          "/p:Configuration=Release"
+          "/p:Configuration=Release",
+          "/p:WebsitePath=..\\..\\.mcp-build\\Website"
         ]
       },
       {

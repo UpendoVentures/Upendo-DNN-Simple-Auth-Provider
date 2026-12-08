@@ -183,4 +183,7 @@
   <data name="UsernameRequired.Text" xml:space="preserve">
     <value>Your login username/email is required.</value>
   </data>
+  <data name="SendCode.Text" xml:space="preserve">
+    <value>Send Code</value>
+  </data>
 </root>

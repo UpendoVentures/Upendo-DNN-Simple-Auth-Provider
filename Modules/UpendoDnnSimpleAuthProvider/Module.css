@@ -1,7 +1,307 @@
-#dnn_ctr_Login_tsLogin_c {
-    padding-top: 5%;
+/*
+ * Upendo DNN Simple Authentication Provider
+ *
+ * Every rule is scoped to .uvsa so the sign-in form looks and behaves the same on any DNN theme.
+ * Colors, radii, and fonts come from the site's Bootstrap 5.3 variables, with safe fallbacks.
+ * Layout-critical properties are set explicitly so theme rules for inputs, labels, floats, and
+ * links cannot break the form.
+ */
+
+.uvsa {
+    --uvsa-gap: 1rem;
+    --uvsa-control-height: 2.75rem;
+    --uvsa-radius: var(--bs-border-radius, 0.375rem);
+    --uvsa-text: var(--bs-body-color, #212529);
+    --uvsa-muted: var(--bs-secondary-color, rgba(33, 37, 41, 0.75));
+    --uvsa-border: var(--bs-border-color, #dee2e6);
+    --uvsa-surface: var(--bs-body-bg, #fff);
+    --uvsa-primary: var(--bs-primary, #0d6efd);
+    --uvsa-primary-rgb: var(--bs-primary-rgb, 13, 110, 253);
+    --uvsa-link: var(--bs-link-color, var(--uvsa-primary));
+    --uvsa-link-hover: var(--bs-link-hover-color, #0a58ca);
+    --uvsa-danger: var(--bs-form-invalid-color, var(--bs-danger, #dc3545));
+    --uvsa-info-text: var(--bs-info-text-emphasis, #055160);
+    --uvsa-info-bg: var(--bs-info-bg-subtle, #cff4fc);
+    --uvsa-info-border: var(--bs-info-border-subtle, #9eeaf9);
+    --uvsa-focus-ring: 0 0 0 0.25rem rgba(var(--uvsa-primary-rgb), 0.25);
+    --uvsa-focus-ring-strong: 0 0 0 2px var(--uvsa-surface), 0 0 0 4px var(--uvsa-primary);
+
+    box-sizing: border-box;
+    display: block;
+    float: none;
+    clear: both;
+    width: 100%;
+    max-width: 28rem;
+    margin: 0 auto;
+    padding: 0;
+    color: var(--uvsa-text);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: start;
 }
 
-#dnnFormItemSendButton {
-    padding-bottom: 5px !important;
+.uvsa *,
+.uvsa *::before,
+.uvsa *::after {
+    box-sizing: border-box;
+}
+
+.uvsa [hidden] {
+    display: none !important;
+}
+
+/* Intro text */
+
+.uvsa .uvsa-intro {
+    margin: 0 0 var(--uvsa-gap);
+    padding: 0;
+    color: var(--uvsa-muted);
+    font-size: inherit;
+    line-height: inherit;
+}
+
+/* Steps and fields */
+
+.uvsa .uvsa-step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--uvsa-gap);
+    float: none;
+    width: 100%;
+    margin: 0 0 var(--uvsa-gap);
+    padding: 0;
+}
+
+.uvsa .uvsa-step + .uvsa-step {
+    padding-top: var(--uvsa-gap);
+    border-top: 1px solid var(--uvsa-border);
+}
+
+.uvsa .uvsa-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    float: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+.uvsa .uvsa-label {
+    display: block;
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: start;
+}
+
+.uvsa .uvsa-label::before,
+.uvsa .uvsa-label::after {
+    content: none;
+}
+
+/* Inputs */
+
+.uvsa .uvsa-input {
+    display: block;
+    float: none;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: var(--uvsa-control-height);
+    margin: 0;
+    font-size: 1rem; /* 16px or more prevents zoom on iOS. */
+    line-height: 1.5;
+}
+
+.uvsa .uvsa-input:focus,
+.uvsa .uvsa-input:focus-visible {
+    border-color: rgba(var(--uvsa-primary-rgb), 0.5);
+    outline: 2px solid transparent; /* Keeps a visible indicator in forced-colors mode. */
+    outline-offset: 0;
+    box-shadow: var(--uvsa-focus-ring);
+}
+
+.uvsa .uvsa-code {
+    font-family: var(--bs-font-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace);
+    font-size: 1.25rem;
+    letter-spacing: 0.15em;
+}
+
+.uvsa .uvsa-error {
+    margin: 0;
+    color: var(--uvsa-danger);
+    font-size: 0.875em;
+}
+
+/* Status message with countdown */
+
+.uvsa .uvsa-status {
+    float: none;
+    width: 100%;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--uvsa-info-border);
+    border-radius: var(--uvsa-radius);
+    background-color: var(--uvsa-info-bg);
+    color: var(--uvsa-info-text);
+}
+
+.uvsa .uvsa-countdown {
+    white-space: nowrap;
+}
+
+.uvsa .uvsa-countdown strong {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Actions */
+
+.uvsa .uvsa-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    float: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+.uvsa .uvsa-help {
+    display: block;
+    margin: 0;
+    color: var(--uvsa-muted);
+    font-size: 0.875em;
+}
+
+.uvsa .uvsa-help:empty {
+    display: none;
+}
+
+.uvsa .uvsa-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    float: none;
+    width: 100%;
+    min-height: var(--uvsa-control-height);
+    margin: 0;
+    text-align: center;
+    white-space: normal;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.uvsa .uvsa-btn:focus-visible {
+    outline: 2px solid transparent; /* Visible in forced-colors mode; the ring below survives themes that remove outlines. */
+    outline-offset: 2px;
+    box-shadow: var(--uvsa-focus-ring-strong);
+}
+
+.uvsa .uvsa-btn.disabled,
+.uvsa .uvsa-btn:disabled,
+.uvsa .uvsa-btn[aria-disabled="true"] {
+    opacity: 0.65;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.uvsa .uvsa-btn[aria-busy="true"] {
+    cursor: progress;
+}
+
+/* Links */
+
+.uvsa a.uvsa-link,
+.uvsa a.uvsa-link:visited {
+    color: var(--uvsa-link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.uvsa a.uvsa-link:hover,
+.uvsa a.uvsa-link:focus-visible {
+    color: var(--uvsa-link-hover);
+    text-decoration-thickness: 2px;
+}
+
+.uvsa a.uvsa-link:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    border-radius: 0.125rem;
+    box-shadow: var(--uvsa-focus-ring-strong);
+}
+
+.uvsa .uvsa-links ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Captcha and remember-me */
+
+.uvsa .uvsa-captcha img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 0 0.5rem;
+}
+
+.uvsa .uvsa-captcha input[type="text"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--uvsa-control-height);
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--uvsa-border);
+    border-radius: var(--uvsa-radius);
+    background-color: var(--uvsa-surface);
+    color: var(--uvsa-text);
+    font-size: 1rem;
+}
+
+.uvsa .uvsa-captcha input[type="text"]:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--uvsa-focus-ring);
+}
+
+.uvsa .uvsa-check input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0 0.5rem 0 0;
+    vertical-align: middle;
+}
+
+/* Accessibility preferences */
+
+@media (prefers-reduced-motion: reduce) {
+    .uvsa *,
+    .uvsa *::before,
+    .uvsa *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+@media (forced-colors: active) {
+    .uvsa .uvsa-btn:focus-visible,
+    .uvsa .uvsa-input:focus-visible,
+    .uvsa a.uvsa-link:focus-visible {
+        outline: 2px solid CanvasText;
+    }
+
+    .uvsa .uvsa-status {
+        border-color: CanvasText;
+    }
 }

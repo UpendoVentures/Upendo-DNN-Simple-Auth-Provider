@@ -31,7 +31,6 @@ using DotNetNuke.Security.Roles;
 using DotNetNuke.Services.Localization;
 using DotNetNuke.UI.Skins.Controls;
 using UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Data;
-using UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Data.Cryptography;
 using DotNetNuke.Entities.Portals;
 using System.Web;
 
@@ -42,114 +41,91 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Components
     /// </summary>
     public class UtilityMethods
     {
-        // Method to validate if a verification code exists in the database for a given user.
-        // Parameters:
-        //   userName: The username for which the verification code is being checked.
-        //   code: The verification code to be checked for existence in the database.
-        // Returns:
-        //   A boolean value indicating whether the verification code exists in the database (true) or not (false).
-        public static bool ValidateCodeInDB(string userName, string code)
+        /// <summary>
+        /// Checks an entered verification code for a user. A matching code works once; a code stops
+        /// working after it expires or after too many incorrect entries.
+        /// </summary>
+        /// <param name="userName">The DNN username.</param>
+        /// <param name="code">The code the user entered.</param>
+        public static VerificationCodeResult VerifyCode(string userName, string code)
         {
-            // Retrieve the user information for the provided username from the user controller.
-            UserInfo objUser = UserController.GetUserByName(userName);
-
-            // Check if any verification code items in the database have a matching email with the provided username.
-            // The VerificationCodeRepository is assumed to be a repository or data access layer handling verification codes.
-            // It is checked if there are any items in the repository whose email matches the provided username.
-            // This implies that a verification code has been generated for the user if there is a match.
-            if (VerificationCodeRepository.Instance.GetItems().Any(s => s.Username.Equals(userName)))
+            var objUser = UserController.GetUserByName(userName);
+            if (objUser == null)
             {
-                // If a verification code exists for the user, return true.
-                return true;
+                return VerificationCodeResult.NotRequested;
             }
 
-            // If no verification code is found for the user, return false.
-            return false;
+            var input = (code ?? string.Empty).Trim();
+
+            // Each change is a compare-and-swap on the stored value. When another request changed it
+            // first, read it again and re-evaluate so every incorrect entry is counted.
+            for (var attempt = 0; attempt < MaxUpdateAttempts; attempt++)
+            {
+                var record = VerificationCodeRepository.Instance.GetItemByUsername(objUser.Username);
+                if (record == null)
+                {
+                    return VerificationCodeResult.NotRequested;
+                }
+
+                // An expired record is kept so the limit on requesting new codes still applies;
+                // the next request replaces it.
+                if (record.ExpirationDate <= DateTime.UtcNow)
+                {
+                    return VerificationCodeResult.Expired;
+                }
+
+                if (record.ValidationPacket == VerificationCodeProtector.LockedValue)
+                {
+                    return VerificationCodeResult.Locked;
+                }
+
+                if (!VerificationCodeProtector.TryRead(record.ValidationPacket, out var failures, out var salt, out var hash))
+                {
+                    // Used, or stored by an earlier version.
+                    return VerificationCodeResult.Invalid;
+                }
+
+                if (failures >= VerificationCodeProtector.MaxFailedAttempts)
+                {
+                    return VerificationCodeResult.Locked;
+                }
+
+                if (VerificationCodeProtector.Matches(input, salt, hash))
+                {
+                    // Only the request that marks the code as used may sign in with it.
+                    if (VerificationCodeRepository.Instance.TryReplaceValidationPacket(record.Id, record.ValidationPacket, VerificationCodeProtector.UsedValue))
+                    {
+                        return VerificationCodeResult.Valid;
+                    }
+
+                    continue;
+                }
+
+                var updated = VerificationCodeProtector.WithFailure(failures, salt, hash);
+                if (VerificationCodeRepository.Instance.TryReplaceValidationPacket(record.Id, record.ValidationPacket, updated))
+                {
+                    return updated == VerificationCodeProtector.LockedValue
+                        ? VerificationCodeResult.Locked
+                        : VerificationCodeResult.Invalid;
+                }
+            }
+
+            return VerificationCodeResult.Invalid;
         }
 
-        // Method to validate a user based on the provided verification code.
+        private const int MaxUpdateAttempts = 10;
+
+
+        // This method calculates the difference in seconds between the current UTC time
+        // and the provided DateTime value, which is stored in UTC.
         // Parameters:
-        //   userName: The username for which the user is being validated.
-        //   code: The verification code to be checked for validation.
-        // Returns:
-        //   A boolean value indicating whether the user is valid (true) or not (false).
-        public static bool ValidateUser(string userName, string code)
-        {
-            // Retrieve the user information for the provided username from the user controller.
-            UserInfo objUser = UserController.GetUserByName(userName);
-
-            // Retrieve the latest verification code data from the database for the user's email.
-            // The VerificationCodeRepository is assumed to be a repository or data access layer handling verification codes.
-            var dataInDB = VerificationCodeRepository.Instance.GetItems().LastOrDefault(s => s.Username.Trim().ToLower().Equals(objUser.Username.Trim().ToLower()));
-
-            // Get the encryption key for decoding the verification code.
-            var key = KeyManager.GetKey(0);
-
-            // Decrypt the verification code using AES encryption.
-            var desncrypted = AesEncryption.Decode(dataInDB.ValidationPacket, key);
-
-            // Check if the decrypted verification code contains the provided code.
-            // If it does, it means the user is valid.
-            if (desncrypted.Contains(code))
-            {
-                // If the code is valid, return true.
-                return true;
-            }
-
-            // If the code is not valid or does not match the decrypted verification code, return false.
-            return false;
-        }
-
-
-        // Method to validate if a verification code has expired for a given user.
-        // Parameters:
-        //   userName: The username for which the verification code is being checked for expiration.
-        //   code: The verification code to be checked for expiration.
-        // Returns:
-        //   A boolean value indicating whether the verification code has expired (true) or not (false).
-        public static bool ValidateExpiredVerificationCode(string userName, string code)
-        {
-            // Retrieve the user information for the provided username from the user controller.
-            UserInfo objUser = UserController.GetUserByName(userName);
-
-            // Retrieve the latest verification code data from the database for the user's.
-            // The VerificationCodeRepository is assumed to be a repository or data access layer handling verification codes.
-            var dataInDB = VerificationCodeRepository.Instance.GetItems().LastOrDefault(s => s.Username.Trim().ToLower().Equals(objUser.Username.Trim().ToLower()));
-
-            // Check if the expiration date of the verification code is less than or equal to the current date and time.
-            // If the verification code has expired, it needs to be deleted from the repository.
-            if (dataInDB.ExpirationDate <= DateTime.Now && dataInDB.Try <= 2)
-            {
-                // Delete the expired verification code from the repository.
-                VerificationCodeRepository.Instance.DeleteItem(dataInDB.Id);
-
-                // Return true to indicate that the verification code has expired.
-                return true;
-            }
-            if (dataInDB.ExpirationDate <= DateTime.Now && dataInDB.Try == 3 && dataInDB.ExpirationDate.AddHours(1) <= DateTime.Now)
-            {
-                // Delete the expired verification code from the repository.
-                VerificationCodeRepository.Instance.DeleteItem(dataInDB.Id);
-
-                // Return true to indicate that the verification code has expired.
-                return true;
-            }
-
-            // If the verification code has not expired, return false.
-            return false;
-        }
-
-
-        // This method calculates the difference in seconds between the current time (DateTime.Now)
-        // and the provided DateTime value (DateTimeAlmacenado).
-        // Parameters:
-        // - DateTime DateTimeAlmacenado: The DateTime value to calculate the difference from.
+        // - DateTime DateTimeStored: The UTC DateTime value to calculate the difference from.
         // Returns:
         // - int: The difference in seconds between the current time and the provided DateTime.
         public static int CalculateDifferenceInSeconds(DateTime DateTimeStored)
         {
             // Get the current time
-            DateTime currentTime = DateTime.Now;
+            DateTime currentTime = DateTime.UtcNow;
 
             // Calculate the difference between the current time and the provided DateTime
             TimeSpan difference = currentTime - DateTimeStored;
@@ -206,5 +182,26 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Components
             // Return the complete logo URL
             return logoUrl;
         }
+    }
+
+    /// <summary>
+    /// The outcome of checking an entered verification code.
+    /// </summary>
+    public enum VerificationCodeResult
+    {
+        /// <summary>The code matched and has now been used.</summary>
+        Valid,
+
+        /// <summary>The code did not match, or was already used.</summary>
+        Invalid,
+
+        /// <summary>The code has expired.</summary>
+        Expired,
+
+        /// <summary>The code was entered incorrectly too many times.</summary>
+        Locked,
+
+        /// <summary>No code has been requested for the user.</summary>
+        NotRequested,
     }
 }

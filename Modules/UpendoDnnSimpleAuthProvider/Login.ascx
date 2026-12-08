@@ -3,229 +3,214 @@
 <%@ Register TagPrefix="dnn" Assembly="DotNetNuke" Namespace="DotNetNuke.UI.WebControls" %>
 <%@ Register TagPrefix="dnn" Namespace="DotNetNuke.Web.UI.WebControls.Internal" Assembly="DotNetNuke.Web" %>
 
-<div class="pwLogin dnnForm dnnLoginService dnnClear">
+<div class="uvsa dnnLoginService dnnClear" data-uvsa-root="true">
 
-    <div id="LoginHeader" class="dnnFormMessage dnnFormWarning text-center" runat="server"></div>
+    <p id="LoginHeader" class="uvsa-intro" runat="server"></p>
 
-    <div class="dnnFormItem">
-        <div class="dnnLabel">
-            <asp:Label ID="plUsername" AssociatedControlID="txtUsername" runat="server" CssClass="dnnFormLabel" />
+    <asp:Panel ID="pnlRequestCode" runat="server" CssClass="uvsa-step" DefaultButton="btnSendEmail">
+        <div class="uvsa-field">
+            <asp:Label ID="plUsername" AssociatedControlID="txtUsername" runat="server" CssClass="uvsa-label form-label" />
+            <asp:TextBox ID="txtUsername" runat="server" CssClass="uvsa-input form-control" ValidationGroup="Upendo" ClientIDMode="Static"
+                autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-required="true" aria-describedby="rfvTxtUsername" />
+            <asp:RequiredFieldValidator
+                ID="rfvTxtUsername"
+                runat="server"
+                ClientIDMode="Static"
+                ControlToValidate="txtUsername"
+                ValidationGroup="Upendo"
+                Display="Dynamic"
+                SetFocusOnError="true"
+                CssClass="uvsa-error" />
         </div>
-        <asp:TextBox ID="txtUsername" runat="server" placeholder="Username" ValidationGroup="Upendo" ClientIDMode="Static" />
-        <span></span>
-        <asp:RequiredFieldValidator
-            ID="rfvTxtUsername"
-            runat="server"
-            ControlToValidate="txtUsername"
-            ValidationGroup="Upendo"
-            Display="Dynamic"
-            CssClass="text-danger" />
-    </div>
 
-
-        <div id="msgCounter" class="dnnFormItem hidden" clientidmode="Static" aria-live="polite">
-        <p>
+        <div id="msgCounter" class="uvsa-status alert alert-info" role="status" aria-live="polite" hidden>
             <span id="valueNotifyMessageSpan" runat="server" clientidmode="Static"></span>
-            <strong><span id="valueTimeSpan" runat="server" clientidmode="Static"></span></strong>
-            <span id="valueMessageSpan" runat="server" clientidmode="Static"></span>
+            <span class="uvsa-countdown" aria-live="off"><strong><span id="valueTimeSpan" runat="server" clientidmode="Static"></span></strong><span id="valueMessageSpan" runat="server" clientidmode="Static"></span></span>
             <span id="valueTryMessageSpan" runat="server" clientidmode="Static"></span>
-        </p>
-    </div>
-
-    <div id="dnnFormItemSendButton" class="dnnFormItem">
-        <div class="dnnLabel"></div>
-        <asp:LinkButton ID="btnSendEmailDisabled" runat="server" Text="Send Code" CssClass="" Enabled="false" ValidationGroup="Upendo" ClientIDMode="Static" />
-        <asp:LinkButton ID="btnSendEmail" runat="server" Text="Send Code" CssClass="" OnClick="btnSendEmail_Click" ValidationGroup="Upendo" ClientIDMode="Static" />
-    </div>
-
-    <div class="dnnFormItem">
-        <div class="dnnLabel">
-            <asp:Label ID="plPassword" AssociatedControlID="txtPassword" runat="server" resourcekey="Passwords" CssClass="dnnFormLabel" ViewStateMode="Disabled"><span id="valueVerificationCodeMessageSpan" runat="server"></span></asp:Label>
         </div>
-        <asp:TextBox ID="txtPassword" runat="server" placeholder="Code Verification" ClientIDMode="Static" />
-    </div>
 
-    <div class="dnnFormItem" id="divCaptcha1" runat="server" visible="false">
-        <asp:Label ID="plCaptcha" AssociatedControlID="ctlCaptcha" runat="server" resourcekey="Captcha" CssClass="dnnFormLabel" />
-    </div>
-    <div class="dnnFormItem dnnCaptcha" id="divCaptcha2" runat="server" visible="false">
-        <dnn:captchacontrol id="ctlCaptcha" captchawidth="130" captchaheight="40" runat="server" errorstyle-cssclass="dnnFormMessage dnnFormError dnnCaptcha" viewstatemode="Disabled" validationgroup="Upendo" />
-    </div>
-    <div class="dnnFormItem hidden">
-        <asp:Label ID="lblLoginRememberMe" runat="server" CssClass="dnnFormLabel" />
-        <span class="dnnLoginRememberMe">
-            <asp:CheckBox ID="chkCookie" resourcekey="Remember" runat="server" ValidationGroup="Upendo" /></span>
-    </div>
-    <div class="dnnFormItem">
-        <asp:Label ID="lblLogin" runat="server" AssociatedControlID="cmdLogin" CssClass="dnnFormLabel" ViewStateMode="Disabled" ValidationGroup="Upendo" />
-        <asp:LinkButton ID="cmdLogin" resourcekey="cmdLogin" CssClass="dnnPrimaryAction" Text="Login" runat="server" CausesValidation="false" ValidationGroup="Upendo" />
-        <asp:HyperLink ID="cancelLink" runat="server" CssClass="dnnSecondaryAction" resourcekey="cmdCancel" CausesValidation="false" ValidationGroup="Upendo" />
-    </div>
-    <div class="dnnFormItem hidden">
-        <span class="dnnFormLabel">&nbsp;</span>
-        <div class="dnnLoginActions">
-            <ul class="dnnActions dnnClear">
-                <li id="liRegister" runat="server">
-                    <asp:HyperLink ID="registerLink" runat="server" CssClass="dnnSecondaryAction" resourcekey="cmdRegister" ViewStateMode="Disabled" ValidationGroup="Upendo" /></li>
-                <li id="liPassword" runat="server">
-                    <asp:HyperLink ID="passwordLink" runat="server" CssClass="dnnSecondaryAction" resourcekey="cmdPassword" ViewStateMode="Disabled" ValidationGroup="Upendo" /></li>
-            </ul>
+        <div id="dnnFormItemSendButton" class="uvsa-actions">
+            <asp:Button ID="btnSendEmail" runat="server" resourcekey="SendCode" Text="Send Code" CssClass="uvsa-btn btn btn-outline-primary" OnClick="btnSendEmail_Click" ValidationGroup="Upendo" ClientIDMode="Static" />
         </div>
+    </asp:Panel>
+
+    <asp:Panel ID="pnlVerifyCode" runat="server" CssClass="uvsa-step" DefaultButton="cmdLogin">
+        <div class="uvsa-field">
+            <asp:Label ID="plPassword" AssociatedControlID="txtPassword" runat="server" resourcekey="Passwords" CssClass="uvsa-label form-label" ViewStateMode="Disabled"><span id="valueVerificationCodeMessageSpan" runat="server"></span></asp:Label>
+            <asp:TextBox ID="txtPassword" runat="server" CssClass="uvsa-input uvsa-code form-control" ValidationGroup="Upendo" ClientIDMode="Static" MaxLength="128"
+                autocomplete="one-time-code" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" aria-describedby="msgCounter" />
+        </div>
+
+        <div class="uvsa-field" id="divCaptcha1" runat="server" visible="false">
+            <asp:Label ID="plCaptcha" AssociatedControlID="ctlCaptcha" runat="server" resourcekey="Captcha" CssClass="uvsa-label form-label" />
+        </div>
+        <div class="uvsa-field uvsa-captcha dnnCaptcha" id="divCaptcha2" runat="server" visible="false">
+            <dnn:captchacontrol id="ctlCaptcha" captchawidth="130" captchaheight="40" runat="server" errorstyle-cssclass="uvsa-error dnnCaptcha" viewstatemode="Disabled" validationgroup="Upendo" />
+        </div>
+
+        <div class="uvsa-field uvsa-check" hidden>
+            <asp:Label ID="lblLoginRememberMe" runat="server" CssClass="uvsa-label" />
+            <span class="dnnLoginRememberMe form-check">
+                <asp:CheckBox ID="chkCookie" resourcekey="Remember" runat="server" /></span>
+        </div>
+
+        <div class="uvsa-actions">
+            <asp:Label ID="lblLogin" runat="server" AssociatedControlID="cmdLogin" CssClass="uvsa-help" ViewStateMode="Disabled" />
+            <asp:Button ID="cmdLogin" resourcekey="cmdLogin" Text="Login" CssClass="uvsa-btn btn btn-primary" runat="server" CausesValidation="true" ValidationGroup="Upendo" />
+            <asp:HyperLink ID="cancelLink" runat="server" CssClass="uvsa-btn uvsa-link btn btn-link" resourcekey="cmdCancel" />
+        </div>
+    </asp:Panel>
+
+    <div class="uvsa-links dnnLoginActions" hidden>
+        <ul class="dnnActions">
+            <li id="liRegister" runat="server">
+                <asp:HyperLink ID="registerLink" runat="server" CssClass="uvsa-link" resourcekey="cmdRegister" ViewStateMode="Disabled" /></li>
+            <li id="liPassword" runat="server">
+                <asp:HyperLink ID="passwordLink" runat="server" CssClass="uvsa-link" resourcekey="cmdPassword" ViewStateMode="Disabled" /></li>
+        </ul>
     </div>
 </div>
 
 <dnn:dnnscriptblock runat="server">
     <script type="text/javascript">
-        /*globals jQuery, window, Sys */
-        (function ($, Sys) {
-            const disabledActionClass = "dnnDisabledAction";
-            const actionLinks = $('a[id^="dnn_ctr<%=ModuleId > Null.NullInteger ? ModuleId.ToString() : ""%>_Login_Upendo_Simple_Auth_Login_Upendo_Simple_Auth"]');
-            function isActionDisabled($el) {
-                return $el && $el.hasClass(disabledActionClass);
-            }
-            function disableAction($el) {
-                if ($el == null || $el.hasClass(disabledActionClass)) {
-                    return;
-                }
-                $el.addClass(disabledActionClass);
-            }
-            function enableAction($el) {
-                if ($el == null) {
-                    return;
-                }
-                $el.removeClass(disabledActionClass);
-            }
-            function setUpLogin() {
-                $.each(actionLinks || [], function (index, action) {
-                    var $action = $(action);
-                    $action.click(function () {
-                        var $el = $(this);
-                        if (isActionDisabled($el)) {
-                            return false;
-                        }
-                        disableAction($el);
-                    });
-                });
-            }
-
-            $(document).ready(function () {
-                $(document).on('keydown', '.dnnLoginService', function (e) {
-                    if ($(e.target).is('input:text,input:password,input:code,input:checkbox') && e.keyCode === 13) {
-                        var $loginButton = $('#dnn_ctr<%=ModuleId > Null.NullInteger ? ModuleId.ToString() : ""%>_Login_Upendo_Simple_Auth_Login_Upendo_Simple_Auth_cmdLogin');
-                        if (isActionDisabled($loginButton)) {
-                            return false;
-                        }
-                        disableAction($loginButton);
-                        window.setTimeout(function () { eval($loginButton.attr('href')); }, 100);
-                        e.preventDefault();
-                        return false;
-                    }
-                });
-                setUpLogin();
-                Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
-                    $.each(actionLinks || [], function (index, item) {
-                        enableAction($(item));
-                    });
-                    setUpLogin();
-                });
-            });
-        }(jQuery, window.Sys));
-    </script>
-    <script type="text/javascript">
-
+        /* Upendo DNN Simple Authentication Provider: login behavior. No jQuery or MS AJAX dependency. */
         (function () {
-            // Robust countdown logic: prefer machine-readable server value, then fallback to parsing displayed text.
-            var valueMessageEl = document.getElementById('valueMessageSpan');
-            var valueTimeEl = document.getElementById('valueTimeSpan');
-            var msgCounter = document.getElementById('msgCounter');
-            var sendBtn = document.getElementById('btnSendEmail');
-            var sendBtnDisabled = document.getElementById('btnSendEmailDisabled');
-            if (!valueTimeEl) return;
+            'use strict';
 
-            function parseDisplayedTime(text) {
-                if (!text) return NaN;
+            var root = document.querySelector('[data-uvsa-root]');
+            if (!root || root.getAttribute('data-uvsa-ready') === 'true') {
+                return;
+            }
+            root.setAttribute('data-uvsa-ready', 'true');
+
+            var MIN_USERNAME_LENGTH = 3;
+            var username = document.getElementById('txtUsername');
+            var sendButton = document.getElementById('btnSendEmail');
+            var status = document.getElementById('msgCounter');
+            var timeElement = document.getElementById('valueTimeSpan');
+            var remainingSeconds = 0;
+            var showHours = false;
+
+            function setDisabled(button, disabled) {
+                if (!button) {
+                    return;
+                }
+                button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+                button.classList.toggle('disabled', disabled);
+            }
+
+            function updateSendButton() {
+                var hasUsername = !!username && username.value.trim().length >= MIN_USERNAME_LENGTH;
+                setDisabled(sendButton, !hasUsername || remainingSeconds > 0);
+            }
+
+            function parseSeconds(text) {
+                if (!text) {
+                    return NaN;
+                }
                 text = text.trim();
-                if (/^\d+$/.test(text)) return parseInt(text, 10); // seconds
-                if (text.indexOf(':') !== -1) {
-                    var parts = text.split(':').map(function (p) { return parseInt(p, 10); });
-                    if (parts.length === 3 && parts.every(function (n) { return Number.isFinite(n); })) {
-                        return parts[0] * 3600 + parts[1] * 60 + parts[2];
-                    }
+                if (/^\d+$/.test(text)) {
+                    return parseInt(text, 10);
+                }
+                var parts = text.split(':').map(function (part) { return parseInt(part, 10); });
+                if (parts.length === 3 && parts.every(isFinite)) {
+                    return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
                 }
                 return NaN;
             }
 
-            // 1) Prefer server-provided machine-readable value
-            var serverSeconds = NaN;
-            try {
-                if (valueTimeEl.dataset && valueTimeEl.dataset.remainingSeconds) {
-                    serverSeconds = parseInt(valueTimeEl.dataset.remainingSeconds, 10);
-                }
-            } catch (e) { serverSeconds = NaN; }
-
-            // 2) Fallback to parsing visible text
-            var totalSeconds = Number.isFinite(serverSeconds) ? serverSeconds : parseDisplayedTime(valueTimeEl.innerText);
-            if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return;
-
-            function pad(n) { return String(n).padStart(2, '0'); }
-            function formatHMS(sec) {
-                var h = Math.floor(sec / 3600);
-                var m = Math.floor((sec % 3600) / 60);
-                var s = sec % 60;
-                return pad(h) + ':' + pad(m) + ':' + pad(s);
+            function pad(value) {
+                return value < 10 ? '0' + value : String(value);
             }
 
-            // Show UI state
-            msgCounter && msgCounter.classList.remove('hidden');
-            sendBtn && sendBtn.classList.add('hidden');
-            sendBtnDisabled && sendBtnDisabled.classList.remove('hidden');
+            function formatSeconds(seconds) {
+                if (seconds >= 3600 || showHours) {
+                    return pad(Math.floor(seconds / 3600)) + ':' + pad(Math.floor((seconds % 3600) / 60)) + ':' + pad(seconds % 60);
+                }
+                return String(seconds);
+            }
 
-            // Countdown loop (self-contained)
-            (function tick() {
-                if (totalSeconds <= 0) {
-                    valueTimeEl.style.display = 'none';
-                    msgCounter && msgCounter.classList.add('hidden');
-                    sendBtn && sendBtn.classList.remove('hidden');
-                    sendBtnDisabled && sendBtnDisabled.classList.add('hidden');
+            function tick() {
+                if (remainingSeconds <= 0) {
+                    remainingSeconds = 0;
+                    if (status) {
+                        status.hidden = true;
+                    }
+                    updateSendButton();
                     return;
                 }
-                // Display HH:mm:ss for >= 3600s or if original text used colon
-                if (totalSeconds >= 3600 || (valueTimeEl.innerText && valueTimeEl.innerText.indexOf(':') !== -1)) {
-                    valueTimeEl.textContent = formatHMS(totalSeconds);
-                } else {
-                    valueTimeEl.textContent = String(totalSeconds);
-                }
-                // keep the machine-readable attribute in sync
-                try { valueTimeEl.dataset.remainingSeconds = String(totalSeconds); } catch (e) { /* ignore */ }
-                totalSeconds--;
-                setTimeout(tick, 1000);
-            })();
-        })();
-    </script>
-    <script type="text/javascript">
-        // Function to enable or disable the button depending on the length of the text in the password field
-        function toggleSendVerificationCodeButton() {
-            // Get references to the password input field and both send verification code buttons
-            var passwordInput = document.getElementById('txtUsername');
-            var sendVerificationCodeButton = document.getElementById('btnSendEmail');
-            var sendVerificationCodeButtonDisabled = document.getElementById('btnSendEmailDisabled');
-
-            // Check if the password input length is less than 3 characters
-            if (passwordInput.value.length < 3) {
-                // If the password is too short, hide the enabled button and show the disabled button
-                sendVerificationCodeButton.classList.add('hidden');
-                sendVerificationCodeButtonDisabled.classList.remove('hidden');
-            } else {
-                // If the password is long enough, hide the disabled button and show the enabled button
-                sendVerificationCodeButton.classList.remove('hidden');
-                sendVerificationCodeButtonDisabled.classList.add('hidden');
+                timeElement.textContent = formatSeconds(remainingSeconds);
+                timeElement.setAttribute('data-remaining-seconds', String(remainingSeconds));
+                remainingSeconds--;
+                window.setTimeout(tick, 1000);
             }
-        }
 
-        // Attach the toggleSendVerificationCodeButton function to the keyup event of the password field
-        document.getElementById('txtUsername').addEventListener('keyup', toggleSendVerificationCodeButton);
+            if (timeElement) {
+                var serverSeconds = parseInt(timeElement.getAttribute('data-remaining-seconds'), 10);
+                var displayed = timeElement.textContent || '';
+                showHours = displayed.indexOf(':') !== -1;
+                remainingSeconds = isFinite(serverSeconds) ? serverSeconds : parseSeconds(displayed);
+                if (!isFinite(remainingSeconds) || remainingSeconds < 0) {
+                    remainingSeconds = 0;
+                }
+                if (remainingSeconds > 0 && status) {
+                    status.hidden = false;
+                    tick();
+                }
+            }
 
-        // Call the function initially to set the initial state of the button
-        toggleSendVerificationCodeButton();
+            if (username) {
+                username.addEventListener('input', updateSendButton);
+                username.addEventListener('change', updateSendButton);
+            }
+
+            if (sendButton) {
+                sendButton.addEventListener('click', function (event) {
+                    if (sendButton.getAttribute('aria-disabled') === 'true') {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        if (username && username.value.trim().length < MIN_USERNAME_LENGTH) {
+                            username.focus();
+                        }
+                    }
+                }, true);
+            }
+
+            /* Prevent duplicate submissions once a valid postback from this form has started. */
+            document.addEventListener('submit', function (event) {
+                var submitter = event.submitter || document.activeElement;
+                if (event.defaultPrevented || !submitter || !root.contains(submitter)) {
+                    return;
+                }
+                if (root.getAttribute('data-uvsa-busy') === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+                root.setAttribute('data-uvsa-busy', 'true');
+                submitter.setAttribute('aria-busy', 'true');
+                window.setTimeout(function () {
+                    Array.prototype.forEach.call(root.querySelectorAll('input.uvsa-btn, button.uvsa-btn'), function (button) {
+                        setDisabled(button, true);
+                    });
+                }, 0);
+            });
+
+            /* Reset the busy state when the page is restored from the back/forward cache. */
+            window.addEventListener('pageshow', function (event) {
+                if (!event.persisted) {
+                    return;
+                }
+                root.removeAttribute('data-uvsa-busy');
+                Array.prototype.forEach.call(root.querySelectorAll('.uvsa-btn'), function (button) {
+                    button.removeAttribute('aria-busy');
+                    setDisabled(button, false);
+                });
+                updateSendButton();
+            });
+
+            updateSendButton();
+            /* Password managers can fill the field after load without firing input events. */
+            window.setTimeout(updateSendButton, 500);
+        }());
     </script>
 </dnn:dnnscriptblock>

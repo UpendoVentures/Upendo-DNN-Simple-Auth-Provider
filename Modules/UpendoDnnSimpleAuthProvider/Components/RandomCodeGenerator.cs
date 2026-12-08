@@ -17,30 +17,47 @@ OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
-using System.Web;
 
 namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Components
 {
     public class RandomCodeGenerator
     {
+        private const string CharSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        private const int CodeLength = 8;
+
+        // Largest multiple of the character set size that fits in a byte; higher bytes are discarded
+        // so every character is equally likely.
+        private const int AcceptLimit = 256 - (256 % 62);
+
         public static string Generate()
         {
-            string CharSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-            Random random = new Random();
-            StringBuilder codeBuilder = new StringBuilder();
+            var codeBuilder = new StringBuilder(CodeLength);
+            var buffer = new byte[CodeLength * 2];
 
-            for (int i = 0; i < 8; i++) // Generar un código de 8 caracteres
+            using (var rng = RandomNumberGenerator.Create())
             {
-                int randomIndex = random.Next(0, CharSet.Length);
-                codeBuilder.Append(CharSet[randomIndex]);
+                while (codeBuilder.Length < CodeLength)
+                {
+                    rng.GetBytes(buffer);
+                    foreach (var value in buffer)
+                    {
+                        if (value >= AcceptLimit)
+                        {
+                            continue;
+                        }
+
+                        codeBuilder.Append(CharSet[value % CharSet.Length]);
+                        if (codeBuilder.Length == CodeLength)
+                        {
+                            break;
+                        }
+                    }
+                }
             }
 
             return codeBuilder.ToString();
-
         }
     }
 }

@@ -22,6 +22,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #endregion
 
 using DotNetNuke.Entities.Portals;
+using DotNetNuke.Services.Mail;
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Web.Hosting;
 using DotNetNuke.Common;
@@ -61,7 +64,19 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Components
 
             emailBody = ReplaceTokens(emailBody);
 
-            DotNetNuke.Services.Mail.Mail.SendEmail(this._fromEmail, this._toEmail, subject, emailBody);
+            // The 4- and 5-argument SendEmail overloads return nothing and silently skip sending when SMTP
+            // or an address is missing. This overload returns the mail provider's error (including a missing
+            // host or site SMTP server) so failures are logged.
+            if (string.IsNullOrWhiteSpace(this._fromEmail))
+            {
+                throw new InvalidOperationException("The verification email was not sent because the site has no email address configured.");
+            }
+
+            var error = DotNetNuke.Services.Mail.Mail.SendEmail(this._fromEmail, this._fromEmail, this._toEmail, subject, emailBody, (ICollection<MailAttachment>)null);
+            if (!string.IsNullOrEmpty(error))
+            {
+                throw new InvalidOperationException("The verification email was not sent: " + error);
+            }
         }
 
         private string ReplaceTokens(string value)

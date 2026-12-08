@@ -21,6 +21,7 @@ using DotNetNuke.Entities.Portals;
 
 namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
 {
+    using DotNetNuke.Entities.Users;
     using DotNetNuke.Services.Authentication;
     using DotNetNuke.Services.Exceptions;
     using System;
@@ -45,17 +46,18 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
             if(this.SettingsEditor.IsValid && this.SettingsEditor.IsDirty)
             {
                 var config = (AuthConfigBase)SettingsEditor.DataSource;
-                if (config.Enabled == true)
+
+                // The Enabled setting applies to this portal only. The host-level switch in Extensions affects
+                // every portal, so it is never turned off from here. A superuser enabling the provider for a
+                // portal also makes it available at the host level.
+                if (config.Enabled && UserController.Instance.GetCurrentUserInfo().IsSuperUser)
                 {
-                    var authSystems = AuthenticationController.GetAuthenticationServiceByType("Upendo Simple Auth");
-                    authSystems.IsEnabled = true;
-                    AuthenticationController.UpdateAuthentication(authSystems);
-                }
-                if (config.Enabled == false)
-                {
-                    var authSystems = AuthenticationController.GetAuthenticationServiceByType("Upendo Simple Auth");
-                    authSystems.IsEnabled = false;
-                    AuthenticationController.UpdateAuthentication(authSystems);
+                    var authSystem = AuthenticationController.GetAuthenticationServiceByType(Const.AUTH_SYSTEM_TYPE);
+                    if (authSystem != null && !authSystem.IsEnabled)
+                    {
+                        authSystem.IsEnabled = true;
+                        AuthenticationController.UpdateAuthentication(authSystem);
+                    }
                 }
 
                 AuthConfigBase.UpdateConfig(config);

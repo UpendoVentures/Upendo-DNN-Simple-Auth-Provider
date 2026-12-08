@@ -27,6 +27,7 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Components
     using DotNetNuke.Entities.Portals;
     using DotNetNuke.Services.Authentication;
     using DotNetNuke.Services.Authentication.OAuth;
+    using UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Utility;
 
     /// <summary>
     /// The Config class provides a central area for management of Module Configuration Settings.
@@ -96,6 +97,9 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Components
             //}
 
             ClearConfig(config.Service, config.PortalID);
+
+            // The login control reads its own cached copy of these settings; clear it so the change applies immediately.
+            UpendoDnnSimpleAuthConfig.ClearConfig(config.PortalID);
         }
 
         private static string GetCacheKey(string service, int portalId)

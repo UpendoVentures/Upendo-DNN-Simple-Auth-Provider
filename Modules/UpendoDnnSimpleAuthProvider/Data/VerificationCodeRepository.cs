@@ -17,6 +17,7 @@ OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
+using DotNetNuke.Common.Utilities;
 using DotNetNuke.Data;
 using DotNetNuke.Framework;
 using System;
@@ -34,6 +35,8 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Data
         void DeleteItem(VerificationCode t);
         IEnumerable<VerificationCode> GetItems();
         VerificationCode GetItem(int Id);
+        VerificationCode GetItemByUsername(string username);
+        bool TryReplaceValidationPacket(int id, string expectedPacket, string newPacket);
         void UpdateItem(VerificationCode t);
     }
 
@@ -83,6 +86,78 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Data
                 t = rep.GetById(Id);
             }
             return t;
+        }
+
+        /// <summary>
+        /// Gets the current verification record for a user with a single parameterized query.
+        /// Duplicate records (for example from two quick requests) are removed, keeping the newest.
+        /// Records dated in the future (stored before timestamps moved to UTC, or from clock changes)
+        /// are removed so they cannot extend a code's lifetime or a lockout.
+        /// </summary>
+        /// <param name="username">The DNN username. Matching follows the database collation.</param>
+        /// <returns>The current record, or null when the user has none.</returns>
+        public VerificationCode GetItemByUsername(string username)
+        {
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return null;
+            }
+
+            using (IDataContext ctx = DataContext.Instance())
+            {
+                var rep = ctx.GetRepository<VerificationCode>();
+                var items = rep.Find("WHERE Username = @0", username.Trim())
+                    .OrderByDescending(x => x.Id)
+                    .ToList();
+
+                if (items.Count == 0)
+                {
+                    return null;
+                }
+
+                foreach (var duplicate in items.Skip(1))
+                {
+                    rep.Delete(duplicate);
+                }
+
+                var current = items[0];
+                if (current.CreatedOnDate > DateTime.UtcNow.Add(AllowedClockSkew))
+                {
+                    rep.Delete(current);
+                    return null;
+                }
+
+                return current;
+            }
+        }
+
+        private static readonly TimeSpan AllowedClockSkew = TimeSpan.FromMinutes(5);
+
+        /// <summary>
+        /// Replaces a record's validation packet only if it still holds the expected value, in one statement.
+        /// Concurrent requests therefore cannot both use the same code or both count the same failure.
+        /// </summary>
+        /// <returns>True when this call made the change.</returns>
+        public bool TryReplaceValidationPacket(int id, string expectedPacket, string newPacket)
+        {
+            if (expectedPacket == null || newPacket == null)
+            {
+                return false;
+            }
+
+            var provider = DataProvider.Instance();
+            var sql = "UPDATE " + provider.DatabaseOwner + "[" + provider.ObjectQualifier + "Upendo_SimpleAuthVerification] "
+                + "SET [ValidationPacket] = @0 WHERE [Id] = @1 AND [ValidationPacket] = @2; SELECT @@ROWCOUNT;";
+
+            int affected;
+            using (IDataContext ctx = DataContext.Instance())
+            {
+                affected = ctx.ExecuteScalar<int>(System.Data.CommandType.Text, sql, newPacket, id, expectedPacket);
+            }
+
+            // Keep the repository cache (see the Cacheable attribute on the model) in step with the table.
+            DataCache.RemoveCache("ValidationPacket");
+            return affected == 1;
         }
 
         public void UpdateItem(VerificationCode t)

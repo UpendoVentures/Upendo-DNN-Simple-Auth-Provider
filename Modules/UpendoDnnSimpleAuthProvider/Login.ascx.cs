@@ -47,7 +47,6 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
     using System.Web.UI;
     using UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Components;
     using UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Data;
-    using UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Data.Cryptography;
     using UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Models;
     using UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.Utility;
     using Globals = DotNetNuke.Common.Globals;
@@ -335,8 +334,7 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
             if ((this.UseCaptcha && this.ctlCaptcha.IsValid) || !this.UseCaptcha)
             {
                 var loginStatus = UserLoginStatus.LOGIN_FAILURE;
-                string userName = WebUtility.HtmlEncode(this.txtUsername.Text.Trim().ToLower());
-                userName = userName.Replace("<", string.Empty).Replace(">", string.Empty);
+                string userName = this.txtUsername.Text.Trim().ToLower();
 
                 // DNN-6093
                 // check if we use email address here rather than username
@@ -364,67 +362,41 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
 
                     //Note: In the password field what comes is the verification code.
                     // Check if the verification code textbox (txtPassword.Text) is not empty.
-                    if (!string.IsNullOrEmpty(this.txtPassword.Text))
+                    if (objUser != null && !string.IsNullOrEmpty(this.txtPassword.Text))
                     {
-                        // If the entered verification code is valid (exists in the database), proceed with validation.
-                        if (UtilityMethods.ValidateCodeInDB(userName, this.txtPassword.Text))
+                        var logUserName = "Username: " + WebUtility.HtmlEncode(userName);
+                        switch (UtilityMethods.VerifyCode(userName, this.txtPassword.Text))
                         {
-                            // Check if the verification code has expired.
-                            if (UtilityMethods.ValidateExpiredVerificationCode(userName, this.txtPassword.Text))
-                            {
-                                // The verification code has expired for the user.
-                                // Log the login failure attempt and display an error message to the user.
-                                loginStatus = UserLoginStatus.LOGIN_FAILURE;
-                                _eventLogger.AddLog("User Login - Expired Verification Code", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOGIN_FAILURE);
+                            case VerificationCodeResult.Valid:
+                                _eventLogger.AddLog("User Login - Successful", logUserName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOGIN_SUCCESS);
+                                loginStatus = objUser.IsSuperUser ? UserLoginStatus.LOGIN_SUPERUSER : UserLoginStatus.LOGIN_SUCCESS;
+                                break;
+
+                            case VerificationCodeResult.Expired:
+                                _eventLogger.AddLog("User Login - Expired Verification Code", logUserName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOGIN_FAILURE);
                                 DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("ExpiredVerificationCode", this.LocalResourceFile), ModuleMessage.ModuleMessageType.RedError);
-                            }
-                            else
-                            {
-                                // The verification code is valid and has not expired.
-                                // Now, check if the verification code matches the user's actual account.
-                                if (UtilityMethods.ValidateUser(userName, this.txtPassword.Text))
-                                {
+                                break;
 
-                                    // Successful login, add log entry
-                                    _eventLogger.AddLog("User Login - Successful", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOGIN_SUCCESS);
-                                    if (objUser.IsSuperUser)
-                                    {
-                                        loginStatus = UserLoginStatus.LOGIN_SUPERUSER;
-                                    }
-                                    else
-                                    {
-                                        loginStatus = UserLoginStatus.LOGIN_SUCCESS;
-                                    }
-                                }
-                                else
-                                {
+                            case VerificationCodeResult.Locked:
+                                // Same message as an expired code: the user needs a new one either way.
+                                _eventLogger.AddLog("User Login - Verification Code Locked", logUserName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOGIN_FAILURE);
+                                DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("ExpiredVerificationCode", this.LocalResourceFile), ModuleMessage.ModuleMessageType.RedError);
+                                break;
 
-                                    // The verification code does not match the user's account.
-                                    // Set the login status to indicate a login failure and display an error message.
-                                    loginStatus = UserLoginStatus.LOGIN_FAILURE;
-                                    _eventLogger.AddLog("User Login - Invalid Verification Code", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOGIN_FAILURE);
-                                    DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("InvalidVerificationCode", this.LocalResourceFile), ModuleMessage.ModuleMessageType.RedError);
-                                }
-                            }
-                        }
-                        else
-                        {
-                            // The entered verification code is invalid (does not exist in the database).
-                            // Set the login status to indicate a login failure and display an error message.
-                            loginStatus = UserLoginStatus.LOGIN_FAILURE;
-                            //Note: The code below has been commented out in case it needs to be used in the future.
-                            //EventLogController.Instance.AddLog("User Login - Invalid Verification Code", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogController.EventLogType.LOGIN_FAILURE);
-                            DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("AccessDenied", this.LocalResourceFile), ModuleMessage.ModuleMessageType.RedError);
+                            case VerificationCodeResult.Invalid:
+                                _eventLogger.AddLog("User Login - Invalid Verification Code", logUserName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOGIN_FAILURE);
+                                DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("InvalidVerificationCode", this.LocalResourceFile), ModuleMessage.ModuleMessageType.RedError);
+                                break;
 
+                            default:
+                                // No code has been requested for this user.
+                                DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("AccessDenied", this.LocalResourceFile), ModuleMessage.ModuleMessageType.RedError);
+                                break;
                         }
                     }
                     else
                     {
-                        // The verification code textbox is empty.
-                        // Set the login status to indicate a login failure and display an error message.
-                        loginStatus = UserLoginStatus.LOGIN_FAILURE;
-                        //Note: The code below has been commented out in case it needs to be used in the future.
-                        //EventLogController.Instance.AddLog("User Login - Empty Verification Code", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogController.EventLogType.LOGIN_FAILURE);
+                        // Unknown user or empty code.
                         DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("AccessDenied", this.LocalResourceFile), ModuleMessage.ModuleMessageType.RedError);
                     }
                 }
@@ -470,8 +442,7 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
             this.valueNotifyMessageSpan.InnerText = Localization.GetString("NotifyMessage", this.LocalResourceFile);
             this.valueVerificationCodeMessageSpan.InnerText = Localization.GetString("VerificationCodeMessage", this.LocalResourceFile);
 
-            string userName = WebUtility.HtmlEncode(this.txtUsername.Text.Trim().ToLower());
-            userName = userName.Replace("<", "").Replace(">", "");
+            string userName = this.txtUsername.Text.Trim().ToLower();
 
             // check if we use email address here rather than username
             UserInfo userByEmail = null;
@@ -509,24 +480,20 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
                 // Generate a random verification code
                 string code = RandomCodeGenerator.Generate();
 
-                // Convert the code to JSON and encrypt it using AES encryption
-                var json = JsonUtility.ObjectToJson(code);
-                var key = KeyManager.GetKey(0);
-                var encrypted = AesEncryption.Encode(json, key);
+                // Store only a salted hash of the code
+                var protectedCode = VerificationCodeProtector.Protect(code);
 
                 // Get the current date and time
-                DateTime createOneDate = DateTime.Now;
+                DateTime createOneDate = DateTime.UtcNow;
 
                 // Set the expiration date for the verification code to be 15 minutes from the creation date
                 DateTime expirationdate = createOneDate.AddMinutes(15);
 
-                // Check if the user's email already exists in the database (dataInDB)
-                var dataInDB = VerificationCodeRepository.Instance.GetItems().Any(s => s.Username.Equals(username));
+                // Retrieve the user's current verification code record, if any
+                var existingItem = VerificationCodeRepository.Instance.GetItemByUsername(username);
 
-                if (dataInDB)
+                if (existingItem != null)
                 {
-                    // The user's email exists in the database, retrieve the existing verification code entry
-                    var existingItem = VerificationCodeRepository.Instance.GetItems().SingleOrDefault(s => s.Username.Equals(username));
 
                     // Determine the time limit for requesting a new verification code based on the number of attempts (try)
                     int timeToCompare = existingItem.Try < 3 ? 60 : 3600;
@@ -543,7 +510,7 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
                         // Inform the user of the remaining time in seconds or minutes
                         if (rest > 60)
                         {
-                            valueMessageSpan.InnerText = $" {Localization.GetString("Minutes", this.LocalResourceFile)}.";
+                            valueMessageSpan.InnerText = ".";
                             try { valueTimeSpan.Attributes["data-remaining-seconds"] = rest.ToString(); } catch { }
                             valueTimeSpan.InnerText = UtilityMethods.FormatTime(rest);
                             valueTryMessageSpan.InnerText = "";
@@ -570,8 +537,8 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
                     {
                         // The time limit has been exceeded, update the verification code entry in the database with a new code
                         existingItem.Try = existingItem.Try < 3 ? existingItem.Try += 1 : 1;
-                        existingItem.ValidationPacket = encrypted;
-                        existingItem.CreatedOnDate = DateTime.Now;
+                        existingItem.ValidationPacket = protectedCode;
+                        existingItem.CreatedOnDate = createOneDate;
                         existingItem.Username = username;
                         existingItem.ExpirationDate = expirationdate;
                         VerificationCodeRepository.Instance.UpdateItem(existingItem);
@@ -585,25 +552,24 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
                             try { valueTimeSpan.Attributes["data-remaining-seconds"] = CounterValue.ToString(); } catch { }
                             if (existingItem.Try == 2)
                             {
-                                string valueTryMessageSpanS = $" {Localization.GetString("OneLeft", this.LocalResourceFile)}";
                                 valueTryMessageSpan.InnerText = $" ({Localization.GetString("OneLeft", this.LocalResourceFile)})";
-                                _eventLogger.AddLog("Verification Code Request - Second Attempt", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
+                                _eventLogger.AddLog("Verification Code Request - Second Attempt", "Username: " + WebUtility.HtmlEncode(userName), PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
                             }
                             else
                             {
                                 valueTryMessageSpan.InnerText = $" ({Localization.GetString("TwoLeft", this.LocalResourceFile)})";
-                                _eventLogger.AddLog("Verification Code Request - First Attempt", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
+                                _eventLogger.AddLog("Verification Code Request - First Attempt", "Username: " + WebUtility.HtmlEncode(userName), PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
                             }
                         }
 
                         if (existingItem.Try == 3)
                         {
                             CounterValue = 3600;
-                            valueMessageSpan.InnerText = $" {Localization.GetString("Minutes", this.LocalResourceFile)}.";
-                            valueTimeSpan.InnerText = "1:00:00";
+                            valueMessageSpan.InnerText = ".";
+                            valueTimeSpan.InnerText = UtilityMethods.FormatTime(CounterValue);
                             try { valueTimeSpan.Attributes["data-remaining-seconds"] = CounterValue.ToString(); } catch { }
                             valueTryMessageSpan.InnerText = string.Empty;
-                            _eventLogger.AddLog("Verification Code Request - Third Try", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
+                            _eventLogger.AddLog("Verification Code Request - Third Try", "Username: " + WebUtility.HtmlEncode(userName), PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
 
                         }
                         try
@@ -612,11 +578,12 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
                             var ctlEmail = new Email(_portalController);
                             var subject = Localization.GetString("Subject", this.LocalResourceFile); // no idea why, but this specific call requires explicitly specifying the resource file. 
                             ctlEmail.Send(emailAddress, code, subject);
-                            _eventLogger.AddLog("Verification Code Send - Successful", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
+                            _eventLogger.AddLog("Verification Code Send - Successful", "Username: " + WebUtility.HtmlEncode(userName), PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
                         }
-                        catch (Exception)
+                        catch (Exception ex)
                         {
-                            _eventLogger.AddLog("Verification Code Send - Failure", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOG_NOTIFICATION_FAILURE);
+                            Logger.Error(ex);
+                            _eventLogger.AddLog("Verification Code Send - Failure", "Username: " + WebUtility.HtmlEncode(userName), PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOG_NOTIFICATION_FAILURE);
                         }
                         DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("SendEmailVerificationCode", this.LocalResourceFile), ModuleMessage.ModuleMessageType.BlueInfo);
                     }
@@ -626,20 +593,19 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
                     // The user's email does not exist in the database, create a new verification code entry with the generated code
                     var data = new VerificationCode
                     {
-                        ValidationPacket = encrypted,
-                        CreatedOnDate = DateTime.Now,
+                        ValidationPacket = protectedCode,
+                        CreatedOnDate = createOneDate,
                         Username = username,
                         ExpirationDate = expirationdate,
                         Try = 1
                     };
 
                     CounterValue = 60;
-                    string sdf = Localization.GetString("Seconds", this.LocalResourceFile);
-                    valueMessageSpan.InnerText = $" {Localization.GetString("Seconds")}.";
-                    valueTryMessageSpan.InnerText = $" ({Localization.GetString("TwoLeft")})";
+                    valueMessageSpan.InnerText = $" {Localization.GetString("Seconds", this.LocalResourceFile)}.";
+                    valueTryMessageSpan.InnerText = $" ({Localization.GetString("TwoLeft", this.LocalResourceFile)})";
                     valueTimeSpan.InnerText = CounterValue.ToString();
                     try { valueTimeSpan.Attributes["data-remaining-seconds"] = CounterValue.ToString(); } catch { }
-                    _eventLogger.AddLog("Verification Code Request - First Attempt", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
+                    _eventLogger.AddLog("Verification Code Request - First Attempt", "Username: " + WebUtility.HtmlEncode(userName), PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
                     VerificationCodeRepository.Instance.CreateItem(data);
                     try
                     {
@@ -647,12 +613,13 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
                         var ctlEmail = new Email(_portalController);
                         var subject = Localization.GetString("Subject", this.LocalResourceFile); // no idea why, but this specific call requires explicitly specifying the resource file. 
                         ctlEmail.Send(emailAddress, code, subject);
-                        _eventLogger.AddLog("Verification Code Send - Successful", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
+                        _eventLogger.AddLog("Verification Code Send - Successful", "Username: " + WebUtility.HtmlEncode(userName), PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.ADMIN_ALERT);
 
                     }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
-                        _eventLogger.AddLog("Verification Code Send - Failure", "Username: " + userName, PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOG_NOTIFICATION_FAILURE);
+                        Logger.Error(ex);
+                        _eventLogger.AddLog("Verification Code Send - Failure", "Username: " + WebUtility.HtmlEncode(userName), PortalController.Instance.GetCurrentSettings(), objUser.UserID, EventLogType.LOG_NOTIFICATION_FAILURE);
                     }
 
                     DotNetNuke.UI.Skins.Skin.AddModuleMessage(this, Localization.GetString("SendEmailVerificationCode", this.LocalResourceFile), ModuleMessage.ModuleMessageType.BlueInfo);

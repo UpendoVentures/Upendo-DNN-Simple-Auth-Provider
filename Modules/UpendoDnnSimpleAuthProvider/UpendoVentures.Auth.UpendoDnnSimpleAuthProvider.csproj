@@ -85,15 +85,8 @@
     <Compile Include="Components\Const.cs" />
     <Compile Include="Components\DnnGlobal.cs" />
     <Compile Include="Components\Email.cs" />
-    <Compile Include="Components\Json.cs" />
     <Compile Include="Components\RandomCodeGenerator.cs" />
-    <Compile Include="Data\Cryptography\AesEncryption.cs" />
-    <Compile Include="Data\Cryptography\Base64.cs" />
-    <Compile Include="Data\Cryptography\Conversion.cs" />
-    <Compile Include="Data\Cryptography\Hashing.cs" />
-    <Compile Include="Data\Cryptography\KeyGenerator.cs" />
-    <Compile Include="Data\Cryptography\KeyManager.cs" />
-    <Compile Include="Data\Cryptography\TripleDesEncryption.cs" />
+    <Compile Include="Components\VerificationCodeProtector.cs" />
     <Compile Include="Data\VerificationCodeRepository.cs" />
     <Compile Include="Login.ascx.cs">
       <DependentUpon>Login.ascx</DependentUpon>

@@ -24,6 +24,15 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl LoginHeader;
 
         /// <summary>
+        /// pnlRequestCode control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlRequestCode;
+        
+        /// <summary>
         /// plUsername control.
         /// </summary>
         /// <remarks>
@@ -87,23 +96,23 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl valueTryMessageSpan;
 
         /// <summary>
-        /// btnSendEmailDisabled control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.LinkButton btnSendEmailDisabled;
-
-        /// <summary>
         /// btnSendEmail control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.LinkButton btnSendEmail;
+        protected global::System.Web.UI.WebControls.Button btnSendEmail;
 
+        /// <summary>
+        /// pnlVerifyCode control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlVerifyCode;
+        
         /// <summary>
         /// plPassword control.
         /// </summary>
@@ -201,7 +210,7 @@ namespace UpendoVentures.Auth.UpendoDnnSimpleAuthProvider
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.LinkButton cmdLogin;
+        protected global::System.Web.UI.WebControls.Button cmdLogin;
 
         /// <summary>
         /// cancelLink control.

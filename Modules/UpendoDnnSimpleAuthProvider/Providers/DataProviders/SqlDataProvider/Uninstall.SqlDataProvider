@@ -16,6 +16,9 @@ GO
 DELETE FROM {databaseOwner}[{objectQualifier}PortalSettings] WHERE SettingName = 'Upendo Simple Auth_Enabled';
 GO
 
+DELETE FROM {databaseOwner}[{objectQualifier}PortalSettings] WHERE SettingName = 'Upendo Simple Auth_UseCaptcha';
+GO
+
 /*
 
 END OF FILE

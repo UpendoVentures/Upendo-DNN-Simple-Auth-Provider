@@ -5,11 +5,11 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("UpendoDnnSimpleAuthProvider Auth Extension for DNN")]
+[assembly: AssemblyTitle("runsonUpendo Dnn Simple Authentication Provider Extension for DNN")]
 [assembly: AssemblyDescription("A simple authentication provider that doesn't require using a password.")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Upendo Ventures, LLC")]
-[assembly: AssemblyProduct("UpendoDnnSimpleAuthProvider Auth Extension for DNN")]
+[assembly: AssemblyProduct("runsonUpendo Dnn Simple Authentication Provider")]
 [assembly: AssemblyCopyright("Copyright (C) Upendo Ventures, LLC")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
@@ -29,5 +29,5 @@ using System.Runtime.InteropServices;
 //      Build Number
 //      Revision
 //
-[assembly: AssemblyVersion("01.04.00")]
-[assembly: AssemblyFileVersion("01.04.00")]
+[assembly: AssemblyVersion("01.05.00")]
+[assembly: AssemblyFileVersion("01.05.00")]

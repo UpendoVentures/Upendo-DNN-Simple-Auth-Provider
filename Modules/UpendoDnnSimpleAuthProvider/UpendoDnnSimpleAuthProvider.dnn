@@ -1,14 +1,14 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <dotnetnuke type="Package" version="6.0">
   <packages>
-    <package name="UpendoVentures.Auth.UpendoDnnSimpleAuthProvider" type="Auth_System" version="01.04.00">
+    <package name="UpendoVentures.Auth.UpendoDnnSimpleAuthProvider" type="Auth_System" version="01.05.00">
       <friendlyName>Upendo Simple DNN Auth Provider</friendlyName>
       <description><![CDATA[This is aptly named, because this authentication provider takes most of the pain out of logging in for your end-users.]]></description>
       <iconFile>DesktopModules/UpendoDnnSimpleAuthProvider/Images/logo.png</iconFile>
       <owner>
         <name>Will Strohl</name>
         <organization>Upendo Ventures, LLC</organization>
-        <url><![CDATA[<a href="https://upendoventures.com/What/CMS/DNN" target="_blank">https://upendoventures.com/</a>]]></url>
+        <url><![CDATA[<a href="https://runsonupendo.com" target="_blank">https://runsonupendo.com/</a>]]></url>
         <email><![CDATA[<a href="mailto:solutions@upendoventures.com" target="_blank">solutions@upendoventures.com</a>]]></email>
       </owner>
       <license src="License.txt" />
@@ -37,7 +37,7 @@
             <script type="UnInstall">
               <path>Providers\DataProviders\SqlDataProvider</path>
               <name>Uninstall.SqlDataProvider</name>
-              <version>01.04.00</version>
+              <version>01.05.00</version>
             </script>
           </scripts>
         </component>
@@ -46,7 +46,7 @@
             <assembly>
               <name>UpendoVentures.Auth.UpendoDnnSimpleAuthProvider.dll</name>
               <path>bin</path>
-              <version>01.04.00</version>
+              <version>01.05.00</version>
             </assembly>
           </assemblies>
         </component>

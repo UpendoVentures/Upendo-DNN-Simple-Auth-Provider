@@ -34,6 +34,29 @@
 
 		<h2>Release Notes</h2>
 
+		<h3>Version 01.05.00</h3>
+		<p>Upcoming release for DNN 9 and DNN 10. This section includes the changes planned for the next release packages.</p>
+		<h4>Enhancements</h4>
+		<ul>
+			<li><strong>Refreshed sign-in experience:</strong> Updated the login form with clearer request-code and sign-in sections, improved status messaging, and provider-scoped styling to reduce interference with site themes.</li>
+			<li><strong>Accessibility improvements:</strong> Added clearer validation and focus handling, screen-reader status announcements, and native action controls for common sign-in interactions.</li>
+			<li><strong>Keyboard-friendly sign-in:</strong> Added Enter-key support for submitting the sign-in form.</li>
+			<li><strong>More reliable countdowns:</strong> Improved countdown timing, formatting, and button-state handling across verification-code request intervals.</li>
+		</ul>
+		<h4>Maintenance &amp; Bug Fixes</h4>
+		<ul>
+			<li><strong>Repeated submissions:</strong> Added client-side protection against duplicate actions and clearer disabled-button behavior while a request or countdown is active.</li>
+			<li><strong>Email delivery diagnostics:</strong> Verification-code delivery successes and failures are now recorded in the DNN event log to help administrators troubleshoot email delivery.</li>
+			<li><strong>Portal settings:</strong> Provider enablement is saved for the current portal and cached settings are cleared so configuration changes take effect immediately.</li>
+			<li><strong>Verification reliability:</strong> Improved handling of overlapping verification attempts and request intervals.</li>
+			<li><strong>Uninstall cleanup:</strong> Removes the provider's CAPTCHA portal setting when the extension is uninstalled.</li>
+		</ul>
+		<h4>Installation &amp; Upgrade Notes</h4>
+		<ul>
+			<li><strong>Choose the matching package:</strong> Use the DNN 9 package for DNN 9.13.0 or later in the 9.x series, or the DNN 10 package for DNN 10.2.0 or later in the 10.x series.</li>
+		</ul>
+		<hr />
+
 		<h3>Version 01.04.00</h3>
 		<h4>Enhancements</h4>
 		<ul>
